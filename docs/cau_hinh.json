@@ -1,0 +1,9 @@
+{
+  "tong_dong_giao_dich_theo_de": 48480,
+  "ty_le_cach_ly_canh_bao": 0.05,
+  "quy_doi_trang_thai": ["COMPLETED", "RETURNED", "CANCELLED"],
+  "ky_so_sanh": ["2025Q3", "2025Q4"],
+  "quy_uoc_do_lech_chuan": "mẫu (ddof=1)",
+  "pyodide": "0.26.4",
+  "bien_moi_truong_tuy_chon": ["ANTHROPIC_API_KEY", "DEMO_CODE", "ANTHROPIC_MODEL"]
+}
