@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chạy Agent - DA301 Đề 03</title><link rel="stylesheet" href="theme.css"><script src="auth.js"></script>
+<script>if(!Auth.current())top.location.replace("login.html");if(self!==top)document.addEventListener("DOMContentLoaded",()=>document.body.classList.add("embed"))</script>
+<style>
+body{max-width:1100px;margin:auto;padding:16px}
+section,details.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:12px 0}
+button,a.btn{background:var(--g);color:#fff;border:0;padding:9px 16px;display:inline-block;text-decoration:none}
+button.alt{background:#fff;color:var(--ink);border:1px solid #cbd5e1}button:disabled{opacity:.45;cursor:default}
+#prog{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none;margin:8px 0}#prog li{border:1px solid #cbd5e1;border-radius:20px;padding:4px 12px;background:#fff;font-size:13px}
+#prog li.cur{border-color:var(--g);box-shadow:0 0 0 2px #dcfce7;font-weight:600}#prog li.PASS{background:#dcfce7}#prog li.WARN{background:#fef3c7}#prog li.BLOCKED,#prog li.FAIL{background:#fee2e2}
+.badge{border-radius:6px;padding:2px 10px;font-weight:700;font-size:13px}.PASS{background:#dcfce7}.WARN{background:#fef3c7}.BLOCKED{background:#fde0c3}.FAIL{background:#fee2e2}
+.scroll{overflow:auto;max-height:380px}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #e2e8f0;padding:4px 8px;text-align:left;vertical-align:top}th{position:sticky;top:0}
+img{max-width:100%}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px;max-height:160px;overflow:auto;white-space:pre-wrap}iframe{width:100%;height:70vh;border:1px solid #e2e8f0}
+summary{cursor:pointer;font-weight:600}.sub{color:var(--muted);font-size:13px}.warnbox{background:#fdf1d3;padding:10px 14px;border-radius:10px;margin:8px 0}
+.meta{display:flex;flex-wrap:wrap;gap:16px;margin:6px 0;font-size:14px}[hidden]{display:none!important}
+.card{display:none}.card.show{display:block}#prog li{cursor:default}#prog li.has{cursor:pointer}#page{margin:6px 0 10px;color:#4b5b52;font-size:14px}.chart svg{max-width:100%;height:auto;display:block;margin:6px auto}.tip{cursor:pointer}.tip:hover *{filter:brightness(1.18)}tr:hover td{background:#eef6f0}td[data-tip],th[data-tip]{cursor:help}#tipbox{position:fixed;z-index:99;background:#1d2b24;color:#fff;padding:6px 10px;border-radius:6px;font-size:12.5px;line-height:1.4;white-space:pre-line;pointer-events:none;display:none;max-width:380px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.outbox{margin:8px 0;padding:8px 12px;background:#f0f7f2;border-radius:8px}.files{margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px}.flink{font-size:13px;color:#1f5f3a}.outbox .btn{margin-left:8px;padding:3px 10px;font-size:13px}</style></head><body>
+<h1>Data Analytics Agent: Sữa Đồng Xanh</h1>
+<p>Agent chạy 7 bước A-G. Mỗi bước trả báo cáo trạng thái, số dòng vào/ra, kiểm tra thực tế và điều kiện sang bước tiếp. Dữ liệu được xử lý ngay trên trình duyệt của bạn.</p>
+<ol id="prog"></ol>
+<section id="pick"><h2>Nạp dữ liệu của bạn</h2>
+<p>Tải lên tệp .zip hoặc các tệp CSV như bình thường. Không yêu cầu tên tệp hay tên cột cố định; thiếu bảng hoặc cột nào Agent vẫn chạy và ghi cảnh báo.</p>
+<input id="files" type="file" multiple accept=".zip,.csv,.json,.md"><br>
+<p class="sub">Sau mỗi bước Agent dừng lại: bạn xem kết quả, tải đầu ra, rồi bấm xác nhận thì mới chạy bước tiếp theo.</p>
+<button id="start">Bắt đầu</button></section>
+<div id="page" hidden></div><div id="cards"></div>
+<section id="ctl" hidden><div id="msg" class="warnbox" hidden></div>
+<button id="next" hidden></button> <button id="again" class="alt" hidden>Chạy lại bước này</button> <button id="assume" hidden>Xác nhận dùng quy tắc mặc định và tiếp tục</button> <button id="reset" class="alt">Nạp dữ liệu khác</button></section>
+<section id="final" hidden><h2>Kết quả đã công bố</h2><p><a id="docx" class="btn">Tải báo cáo Word (.docx)</a> <a id="pdf" class="btn">Tải báo cáo PDF</a> <a id="html" class="btn">Tải báo cáo HTML</a> <a id="zip" class="btn">Tải toàn bộ kết quả (.zip)</a></p><iframe id="report" sandbox></iframe></section>
+<section><h3>Nhật ký</h3><pre id="log"></pre></section>
+<script>
+const NAMES = { A: "Hợp đồng dữ liệu", B: "Chuẩn bị dữ liệu", C: "Tích hợp dữ liệu", D: "Khám phá dữ liệu", E: "KPI và chẩn đoán", F: "Kiểm thử", G: "Công bố" };
+const KEYS = Object.keys(NAMES);
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, parent, cls) => { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; if (parent) parent.append(e); return e; };
+const log = (t) => { $("log").textContent += t + "\n"; $("log").scrollTop = 1e9; };
+const worker = new Worker("worker.js?v=" + Date.now());
+const pending = new Map(); let seq = 0, status = {}, current = null, last = "A";
+worker.onmessage = ({ data: m }) => {
+  if (m.type === "log") return log(m.text);
+  if (m.type === "started") { const p = pending.get(0); pending.delete(0); return p.ok(m); }
+  const p = pending.get(m.req); if (!p) return; pending.delete(m.req);
+  m.type === "error" ? p.no(new Error(m.text)) : p.ok(m);
+};
+worker.onerror = (e) => log("LỖI worker: " + e.message);
+const ask = (msg) => new Promise((ok, no) => { const req = msg.type === "start" ? 0 : ++seq; pending.set(req, { ok, no }); worker.postMessage({ ...msg, req }); });
+const busy = (b) => document.querySelectorAll("#ctl button, #start").forEach((x) => (x.disabled = b));
+let view = null, finalReady = false;
+function progress() { $("prog").replaceChildren(); KEYS.forEach((k) => { const li = el("li", `${k}. ${NAMES[k]}`, $("prog")); if (status[k]) li.className = status[k]; if (view === k) li.classList.add("cur");
+  if (document.getElementById("card-" + k)) { li.classList.add("has"); li.title = "Xem trang của bước này"; li.onclick = () => showCard(k); } }); }
+function showCard(k) {
+  view = k; document.querySelectorAll(".card").forEach((c) => c.classList.toggle("show", c.id === "card-" + k));
+  $("page").hidden = false; $("page").textContent = `Trang ${idx(k) + 1}/${KEYS.length}: bước ${k} - ${NAMES[k]}` + (k === last ? "" : "  (đang xem lại bước đã chạy)");
+  $("ctl").hidden = k !== last; $("final").hidden = !(k === "G" && finalReady);
+  progress(); window.scrollTo({ top: 0 });
+}
+const fmt = (v) => v === null || v === undefined ? "N/A" : typeof v === "number" ? v.toLocaleString("vi-VN", { maximumFractionDigits: 3 }) : String(v);
+let COLDESC = {};
+const raw = (v) => v === null || v === undefined ? "N/A" : typeof v === "number" ? v.toLocaleString("vi-VN", { maximumFractionDigits: 6 }) : String(v);
+function table(rows, parent) {
+  if (!rows || !rows.length) { el("p", "Không có dòng nào.", parent); return; }
+  const w = el("div", null, parent, "scroll"), t = el("table", null, w), cols = Object.keys(rows[0]), h = el("tr", null, t);
+  cols.forEach((c) => { const th = el("th", c, h); th.dataset.tip = c + (COLDESC[c] ? "\n" + COLDESC[c] : ""); });
+  rows.forEach((r) => { const tr = el("tr", null, t); cols.forEach((c) => { const td = el("td", fmt(r[c]), tr);
+    td.dataset.tip = c + (COLDESC[c] ? ` (${COLDESC[c]})` : "") + `\nGiá trị: ${raw(r[c])}` + (c !== cols[0] ? `\nDòng: ${cols[0]} = ${raw(r[cols[0]])}` : ""); }); });
+}
+// tooltip dùng chung cho bảng và biểu đồ SVG
+const tipbox = (() => { const b = document.createElement("div"); b.id = "tipbox"; document.body.append(b);
+  document.addEventListener("mousemove", (e) => { const t = e.target.closest && e.target.closest("[data-tip]"); if (!t) { b.style.display = "none"; return; }
+    b.textContent = t.dataset.tip || t.getAttribute("data-tip"); b.style.display = "block";
+    let x = e.clientX + 14, y = e.clientY + 14; if (x + b.offsetWidth > innerWidth) x = e.clientX - b.offsetWidth - 10; if (y + b.offsetHeight > innerHeight) y = e.clientY - b.offsetHeight - 10;
+    b.style.left = x + "px"; b.style.top = y + "px"; }); return b; })();
+const SKILL_VI = { prepare_data: "kỹ năng chuẩn bị dữ liệu", integrate_data: "kỹ năng tích hợp dữ liệu", explore_data: "kỹ năng khám phá dữ liệu", "calculate_kpis + diagnose_changes": "kỹ năng tính KPI và chẩn đoán biến động", validate_publish: "kỹ năng kiểm thử và công bố" };
+function block(b, parent) {
+  const d = el("details", null, parent); d.open = b.type === "text" || b.type === "insights" || b.type === "img" || b.type === "svg"; el("summary", b.title, d);
+  if (b.type === "img") el("img", null, d).src = "data:image/png;base64," + b.b64;
+  else if (b.type === "svg") { const c = el("div", null, d, "chart"); c.innerHTML = b.svg; }
+  else if (b.type === "text") { const u = el("ul", null, d); b.items.forEach((t) => el("li", t, u)); }
+  else if (b.type === "insights") b.items.forEach((x, i) => { el("h4", `${i + 1}. ${x.tieu_de} (tin cậy: ${x.tin_cay})`, d);
+    for (const [lab, k] of [["Finding", "finding"], ["Cause", "cause"], ["Action", "action"], ["Impact", "impact"], ["Đối tượng", "doi_tuong"], ["KPI theo dõi", "kpi_theo_doi"], ["Giới hạn", "gioi_han"]]) { const p = el("p", null, d); el("b", lab + ": ", p); p.append(x[k]); } });
+  else table(b.rows, d);
+}
+function card(r) {
+  const old = document.getElementById("card-" + r.step); if (old) old.remove();
+  const d = el("details", null, $("cards"), "card"); d.id = "card-" + r.step; d.open = true;
+  const s = el("summary", null, d); s.append(`Bước ${r.step}: ${r.name} `); el("span", r.status, s, "badge " + r.status); el("span", `  ${SKILL_VI[r.skill] || r.skill} · ${r.giay ?? ""} giây`, s, "sub");
+  el("p", r.detail, d);
+  const m = el("div", null, d, "meta"); if (r.rows_in != null) el("span", `Dòng vào: ${fmt(r.rows_in)}`, m); if (r.rows_out != null) el("span", `Dòng ra: ${fmt(r.rows_out)}`, m); el("span", `run_id: ${r.run_id}`, m, "sub");
+  if (r.checks.length) { const k = el("details", null, d); k.open = true; el("summary", "Kiểm tra đã thực hiện", k);
+    table(r.checks.map((c) => ({ "Kiểm tra": c.kiem_tra, "Kết quả": c.ok, "Chi tiết": c.chi_tiet })), k); }
+  if (r.files && r.files.length) { const o = el("div", null, d, "outbox"); el("b", "Đầu ra của bước này (đã lưu): ", o);
+    const z = el("a", "Tải tất cả (.zip)", o, "btn"); z.id = "dl-" + r.step; z.download = `${r.run_id}_buoc_${r.step}.zip`;
+    const l = el("div", null, o, "files"); r.files.forEach((n) => { const a = el("a", n, l, "flink"); a.href = "#"; a.onclick = async (ev) => { ev.preventDefault(); const m = await ask({ type: "file", name: n }); save(m.data, n); }; }); }
+  if (r.issues.length) { el("b", "Vấn đề còn tồn tại:", d); const u = el("ul", null, d); r.issues.slice(0, 12).forEach((t) => el("li", t, u)); if (r.issues.length > 12) el("li", `... và ${r.issues.length - 12} mục nữa`, u); }
+  el("p", "Điều kiện sang bước tiếp: " + r.next, d, "sub");
+  r.blocks.forEach((b) => block(b, d));
+  d.classList.add("show");
+}
+const idx = (k) => KEYS.indexOf(k);
+async function runStep(k) {
+  current = last = k; busy(true); $("msg").hidden = true; finalReady = false;
+  for (const x of KEYS.slice(idx(k))) { delete status[x]; document.getElementById("card-" + x)?.remove(); }
+  document.querySelectorAll(".card").forEach((c) => c.classList.remove("show")); $("page").hidden = false; $("page").textContent = `Đang chạy bước ${k} - ${NAMES[k]}...`; $("ctl").hidden = true; window.scrollTo({ top: 0 });
+  $("final").hidden = true; progress(); log(`Chạy bước ${k}: ${NAMES[k]}...`);
+  let m; try { m = await ask({ type: "call", key: k }); } catch (e) { log("LỖI: " + e.message); busy(false); $("again").hidden = false; $("ctl").hidden = false; return; }
+  const r = m.res; if (r.coldesc) COLDESC = r.coldesc; status[k] = r.status; r.files = (r.step_files && r.step_files.files) || []; card(r);
+  if (m.stepZip) { const a = document.getElementById("dl-" + k); if (a) { a.href = URL.createObjectURL(new Blob([m.stepZip], { type: "application/zip" })); } } finalReady = k === "G" && !!m.zip; showCard(k); log(`[${r.status}] ${k}: ${r.detail}`);
+  if (k === "G" && m.zip) { $("final").hidden = false; $("report").srcdoc = m.report; link($("zip"), m.zip, "ket_qua_agent.zip", "application/zip"); link($("docx"), m.docx, "bao_cao.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"); link($("pdf"), m.pdf, "bao_cao.pdf", "application/pdf"); link($("html"), m.report, "report.html", "text/html"); }
+  busy(false); $("ctl").hidden = false;
+  const ok = r.status === "PASS" || r.status === "WARN", isLast = k === "G";
+  $("again").hidden = false; $("assume").hidden = !(r.actions || []).includes("confirm_assumptions"); $("next").hidden = !(ok && !isLast);
+  if (!isLast && ok) { $("next").textContent = `Xác nhận bước ${k} và chạy bước ${KEYS[idx(k) + 1]}: ${NAMES[KEYS[idx(k) + 1]]}`; $("msg").hidden = false; $("msg").textContent = `Bước ${k} đã xong và đầu ra đã được lưu. Hãy xem kết quả và tải đầu ra; Agent chỉ chạy bước tiếp khi bạn bấm xác nhận.`; }
+  if (!ok) $("msg").hidden = false; if (!ok) $("msg").textContent = `Trạng thái ${r.status}: ${r.next}`;
+  if (isLast && ok) { $("next").hidden = true; $("msg").hidden = false; $("msg").textContent = "Hoàn tất. Kết quả đã được công bố; tải báo cáo Word, PDF, HTML và gói .zip ở bên dưới."; }
+}
+const save = (data, name) => { const u = URL.createObjectURL(new Blob([data])); const a = document.createElement("a"); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+const link = (a, data, name, type) => { if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; };
+$("start").onclick = async () => {
+  busy(true); $("log").textContent = "";
+  try {
+    const files = await Promise.all([...$("files").files].map(async (f) => ({ name: f.name, buf: await f.arrayBuffer() })));
+    if (!files.length) throw new Error("Chưa chọn tệp dữ liệu");
+    log("Đang khởi động, lần đầu mất khoảng 30-60 giây...");
+    status = {}; $("cards").replaceChildren(); await ask({ type: "start", files, user: Auth.current().name });
+    $("pick").hidden = true; $("ctl").hidden = false; await runStep("A");
+  } catch (e) {
+    log("LỖI: " + e.message); alert(e.message); busy(false);
+  }
+};
+$("next").onclick = () => runStep(KEYS[idx(last) + 1]);
+$("again").onclick = () => runStep(last);
+$("assume").onclick = async () => { busy(true); await ask({ type: "confirm" }); log("Đã xác nhận dùng quy tắc mặc định cho điểm chưa có trong tài liệu"); runStep("A"); };
+$("reset").onclick = () => { $("pick").hidden = false; $("ctl").hidden = $("final").hidden = true; $("cards").replaceChildren(); $("page").hidden = true; status = {}; current = null; view = null; finalReady = false; progress(); busy(false); };
+progress();
+</script></body></html>

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+outputs/
+out/
+*.zip
+TAI_KHOAN_THU.txt

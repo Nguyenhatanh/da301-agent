@@ -1,0 +1,15 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập - Sữa Đồng Xanh</title><link rel="icon" href="logo.svg"><link rel="stylesheet" href="theme.css">
+<style>body{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}.hero{background:linear-gradient(160deg,#bfe3f5 0%,#e9f6e4 55%,#8cc77a 100%);padding:56px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.hero h1{font-size:40px;margin:14px 0 6px}.hill{position:absolute;left:-10%;right:-10%;bottom:-90px;height:210px;background:#4f9d5b;border-radius:50% 50% 0 0}.hill.b{left:30%;bottom:-120px;background:#2f7d4a}
+.hero ul{padding-left:20px;position:relative;z-index:1}.panel{display:flex;align-items:center;justify-content:center;padding:32px;background:var(--cream)}
+form{width:min(400px,100%)}label{display:block;margin:12px 0 4px;font-weight:600}input{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:inherit}
+button{width:100%;padding:12px;border:0;background:var(--g);color:#fff;font-weight:600;margin-top:16px}.demo{display:grid;gap:8px;margin-top:12px}.demo button{background:#fff;color:var(--ink);border:1px solid var(--line);margin:0;font-weight:400}
+#err{color:#b42318;min-height:22px;margin:8px 0 0}.show{font-weight:400;display:flex;gap:6px;align-items:center}.show input{width:auto}@media(max-width:800px){body{display:block}.hero{padding:28px 24px 90px}}.hero{padding-bottom:20px!important}.scene{width:100%;margin-top:20px;border-radius:22px;box-shadow:0 8px 24px rgba(20,83,45,.18)}</style></head><body>
+<div class="hero"><img src="logo.svg" width="72" height="72" alt=""><h1>Sữa Đồng Xanh</h1><p style="font-size:18px">Data Analytics Agent: chẩn đoán doanh thu và hàng trả lại trong phân phối</p><ul><li>Chạy từng bước, người dùng xác nhận mới đi tiếp</li><li>Xử lý toàn bộ dữ liệu ngay trên trình duyệt</li><li>Đề thực hành DA301, Đề 03</li></ul><img class="scene" src="img/dongco.svg" alt="Bò sữa và sản phẩm sữa trên đồng cỏ"></div>
+<div class="panel"><form id="f"><h2>Đăng nhập dành cho BA</h2><label for="u">Tên đăng nhập</label><input id="u" autocomplete="username" required><label for="p">Mật khẩu</label><input id="p" type="password" autocomplete="current-password" required>
+<label class="show"><input type="checkbox" onclick="p.type=this.checked?'text':'password'"> Hiện mật khẩu</label><p id="err" role="alert"></p><button>Đăng nhập</button><div class="demo"><button type="button" id="quick">Vào nhanh bằng tài khoản BA thử</button></div></form></div>
+<script src="auth.js"></script><script>
+if(Auth.current())location.replace("index.html");
+quick.onclick=()=>{Auth.demo();location.replace("index.html")};
+f.onsubmit=async(e)=>{e.preventDefault();err.textContent="";try{await Auth.login(u.value.trim().toLowerCase(),p.value);location.replace("index.html")}catch(x){err.textContent=x.message}};
+</script></body></html>
